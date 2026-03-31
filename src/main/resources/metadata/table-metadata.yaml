@@ -1,0 +1,389 @@
+tables:
+- name: BI_META_DASHBOARD_PARTNER
+  description: 제휴사별 월단위 매출 및 포인트 실적 테이블
+  join_keys:
+  - target_table: S_BRANCH
+    primary_key: BRCH_ID
+    foreign_key: BRCH_ID
+  columns:
+  - name: BRCH_ID
+    synonyms:
+    - 제휴사ID
+    - 제휴사코드
+    sample: E200006012
+  - name: BIZ_YYMM
+    synonyms:
+    - 기준년월
+    - 월별
+    - 년월
+    sample: '202601'
+  - name: RECPT_AMT_TOTAL_AMT
+    synonyms:
+    - 매출액
+    - 매출금액
+    - 총매출
+    sample: '5000000'
+  - name: PADD_AMT
+    synonyms:
+    - 적립금액
+    - 포인트적립
+    sample: '4500000'
+- name: BI_META_DASHBOARD_POSITION
+  description: 소속점별 월단위 매출 및 포인트 실적 테이블
+  join_keys:
+  - target_table: S_BRANCH
+    primary_key: BRCH_ID
+    foreign_key: BRCH_ID
+  columns:
+  - name: BRCH_ID
+    synonyms:
+    - 소속점ID
+    - 소속점코드
+    sample: E200006012
+  - name: BIZ_YYMM
+    synonyms:
+    - 기준년월
+    - 월별
+    - 년월
+    sample: '202601'
+  - name: RECPT_AMT_TOTAL_AMT
+    synonyms:
+    - 매출액
+    - 매출금액
+    - 총매출
+    sample: '5000000'
+  - name: PADD_AMT
+    synonyms:
+    - 적립금액
+    - 포인트적립
+    sample: '4500000'
+- name: BI_META_DASHBOARD_BRCH
+  description: 지점별 월단위 매출 및 포인트 실적 테이블
+  synonyms: [
+    ]
+  join_keys:
+  - target_table: S_BRANCH
+    primary_key: BRCH_ID
+    foreign_key: BRCH_ID
+  columns:
+  - name: BIZ_YYMM
+    synonyms:
+    - 기준년월
+    - 월별
+    - 년월
+    sample: '202601'
+  - name: BRCH_ID
+    synonyms:
+    - 점포ID
+    - 매장ID
+    - 점포코드
+    - 매장코드
+    sample: E200006012
+  - name: MAN
+  - name: WOMAN
+  - name: AGE_LARGE_CD_10
+  - name: AGE_LARGE_CD_20
+  - name: AGE_LARGE_CD_30
+  - name: AGE_LARGE_CD_40
+  - name: AGE_LARGE_CD_50
+  - name: AGE_LARGE_CD_60
+  - name: DMT_MEMBER_CNT
+  - name: VISIT_MEMBER_CNT
+  - name: NEW_VISIT_MEMBER_CNT
+  - name: AVG_MEMBER_AMT
+  - name: AVG_MEMBER_VISIT_CNT
+  - name: PADD_AMT
+    synonyms:
+    - 적립금액
+    - 포인트적립
+    sample: '4500000'
+  - name: PUSE_AMT
+  - name: RECPT_CNT_TOTAL_CNT
+  - name: RECPT_AMT_TOTAL_AMT
+    synonyms:
+    - 매출액
+    - 매출금액
+    - 총매출
+    sample: '5000000'
+  - name: RECPT_CNT_MEMBER_CNT
+  - name: RECPT_AMT_MEMBER_AMT
+- name: BI_WEEK_DASHBOARD_PARTNER
+  description: 제휴사별 주단위 매출 및 포인트 실적 테이블
+  join_keys:
+  - target_table: S_BRANCH
+    primary_key: BRCH_ID
+    foreign_key: BRCH_ID
+  columns:
+  - name: BRCH_ID
+    synonyms:
+    - 제휴사ID
+    - 제휴사코드
+    sample: E200006012
+  - name: CAL_WEEK
+    synonyms:
+    - 주간
+    - 주 단위
+    sample: '202605'
+  - name: RECPT_AMT_TOTAL_AMT
+    synonyms:
+    - 매출액
+    - 매출금액
+    - 총매출
+    sample: '5000000'
+  - name: PADD_AMT
+    synonyms:
+    - 적립금액
+    - 포인트적립
+    sample: '4500000'
+- name: BI_WEEK_DASHBOARD_POSITION
+  description: 소속점별 주단위 매출 및 포인트 실적 테이블
+  join_keys:
+  - target_table: S_BRANCH
+    primary_key: BRCH_ID
+    foreign_key: BRCH_ID
+  columns:
+  - name: BRCH_ID
+    synonyms:
+    - 소속점ID
+    - 소속점코드
+    sample: E200006012
+  - name: CAL_WEEK
+    synonyms:
+    - 주간
+    - 주 단위
+    sample: '202605'
+  - name: RECPT_AMT_TOTAL_AMT
+    synonyms:
+    - 매출액
+    - 매출금액
+    - 총매출
+    sample: '5000000'
+  - name: PADD_AMT
+    synonyms:
+    - 적립금액
+    - 포인트적립
+    sample: '4500000'
+- name: BI_WEEK_DASHBOARD_BRCH
+  description: 지점별 주단위 매출 및 포인트 실적 테이블
+  join_keys:
+  - target_table: S_BRANCH
+    primary_key: BRCH_ID
+    foreign_key: BRCH_ID
+  columns:
+  - name: BRCH_ID
+    synonyms:
+    - 점포ID
+    - 매장ID
+    - 점포코드
+    - 매장코드
+    sample: E200006012
+  - name: CAL_WEEK
+    synonyms:
+    - 주간
+    - 주 단위
+    sample: '202605'
+  - name: RECPT_AMT_TOTAL_AMT
+    synonyms:
+    - 매출액
+    - 매출금액
+    - 총매출
+    sample: '5000000'
+  - name: PADD_AMT
+    synonyms:
+    - 적립금액
+    - 포인트적립
+    sample: '4500000'
+- name: BI_META_DASHBOARD_EMART
+  description: 이마트 회원 가입, 활동 및 월별 회원 수 추이 정보 테이블
+  synonyms:
+  - 월별
+  - 추이
+  - 변화
+  - 트렌드
+  join_keys:
+  - target_table: S_BRANCH
+    primary_key: BRCH_ID
+    foreign_key: BRCH_ID
+  columns:
+  - name: BIZ_YYMM
+    synonyms:
+    - 기준년월
+    - 월별
+    - 날짜
+    - 년월
+    - 시기
+    - 지난달
+    - 이번달
+    sample: '202501'
+  - name: MEMBER_CNT
+    synonyms:
+    - 총 회원수
+    - 회원수
+    - 전체회원
+    - 회원수 변화
+    - 회원수 추이
+    sample: '3500'
+  - name: ISSUE_MEMBER_CNT
+    synonyms:
+    - 신규가입
+    - 신규회원
+    - 가입자수
+    sample: '3500'
+  - name: ACTION_MEMBER_CNT
+    synonyms:
+    - 활동회원
+    - 실제이용자
+    - 실사용자
+    sample: '80000'
+  - name: PADD_AMT
+    synonyms:
+    - 적립금액
+    - 포인트적립
+    sample: '4500000'
+  - name: PUSE_AMT
+    synonyms:
+    - 사용금액
+    - 포인트사용
+    sample: '4500000'
+  - name: UBPOINT_AMT
+    synonyms:
+    - 포인트잔액
+    - 보유 포인트
+    sample: '4500000'
+  - name: EXPOINT_AMT
+    synonyms:
+    - 소멸포인트
+    - 소멸예정 포인트
+    sample: '4500000'
+- name: S_BRANCH
+  description: 점포/지점 마스터 정보 테이블
+  synonyms:
+  - 점포명
+  - 지점명
+  - 매장명
+  - 이마트
+  - 백화점
+  columns:
+  - name: BRCH_ID
+    synonyms:
+    - 점포ID
+    - 매장ID
+    sample: E200006012
+  - name: BRCH_NM
+    synonyms:
+    - 지점명
+    - 매장명
+    - 점포명
+    sample: 이마트 과천점
+  - name: BRCH_TYPE
+    synonyms:
+    - 점포유형
+    - 매장구분
+    codes:
+      '37001': 가맹점
+      '37002': 소속점
+- name: BI_META_DASHBOARD_ENTRY
+  description: 월 별 경로별 가입 회원 수
+  synonyms:
+  - 가입
+  - 경로별 가입
+  join_keys:
+  - target_table: S_BRANCH
+    primary_key: BRCH_ID
+    foreign_key: BRCH_ID
+  columns:
+  - name: BASE_YM
+    description: 기준년월
+    synonyms:
+    - 월별
+    - 년월
+    sample: '202512'
+  - name: CARD_SMALL_CD
+    description: 경로코드
+    synonyms:
+    - 코드
+    sample: POINTAPP
+  - name: CARD_SMALL_GB
+    description: 경로명
+    synonyms:
+    - 경로명칭
+    sample: 포인트 APP
+  - name: CERT_CD
+    description: 인증구분
+    synonyms:
+    - 인증
+    - 비인증
+    sample: CERT
+  - name: ENTRY_CD
+    description: 가입구분
+    synonyms:
+    - 신규회원
+    - 기존회원
+    sample: NEWISSUE
+  - name: MEMBER_CNT
+    description: 가입자 수
+    synonyms:
+    - 회원수
+    - 신규가입수
+    - 가입 수
+    sample: '500'
+- name: BI_META_DASHBOARD_SALE
+  description: 지점별 월간 매출 실적 및 포인트 적립/사용 현황을 집계한 대시보드 통계 테이블
+  synonyms:
+  - 지점별매출현황
+  - 월간영업통계
+  - 매출대시보드
+  - 판매실적집계
+  join_keys:
+  - target_table: S_BRANCH
+    primary_key: BRCH_ID
+    foreign_key: BRCH_ID
+  columns:
+  - name: BIZ_YYMM
+    description: 영업 업무가 발생한 기준 년월
+    synonyms:
+    - 영업년월
+    - 기준월
+    - 실적년월
+  - name: BRCH_ID
+    description: 지점을 식별하는 고유 ID
+    synonyms:
+    - 지점코드
+    - 영업소ID
+    - 매장번호
+  - name: SALE_CNT
+    description: 해당 월의 총 판매 건수
+    synonyms:
+    - 판매건수
+    - 거래건수
+    - 매출수량
+  - name: SALE_AMT
+    description: 해당 월의 총 판매 금액
+    synonyms:
+    - 매출액
+    - 판매금액
+    - 총매출
+  - name: PADD_POINT
+    description: 해당 월에 신규 적립 또는 지급된 포인트 합계
+    synonyms:
+    - 적립포인트
+    - 지급포인트
+    - 발생포인트
+  - name: PUSE_POINT
+    description: 해당 월에 사용된 포인트 합계
+    synonyms:
+    - 사용포인트
+    - 포인트소진액
+    - 차감포인트
+  - name: CUST_CNT
+    description: 해당 월에 실적이 발생한 고유 고객 수
+    synonyms:
+    - 고객수
+    - 구매자수
+    - 이용고객수
+  - name: VISIT_CNT
+    description: 해당 월의 매장 방문 또는 서비스 접속 횟수
+    synonyms:
+    - 방문수
+    - 내방객수
+    - 방문횟수

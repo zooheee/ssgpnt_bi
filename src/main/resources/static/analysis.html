@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 분석 - 신세계포인트 BI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: #f7f8fc;
+            display: flex;
+            flex-direction: row;   /* 사이드바와 나란히 */
+            height: 100vh;
+            overflow: hidden;
+            color: #1e293b;
+        }
+
+        /* ══ 공통 사이드바 ══ */
+        :root {
+            --sidebar-collapsed: 60px;
+            --sidebar-expanded: 220px;
+            --sidebar-bg: #1e2030;
+            --sidebar-active: #6366f1;
+            --sidebar-hover: rgba(255,255,255,0.07);
+            --sidebar-text: #94a3b8;
+        }
+        .bi-sidebar {
+            width: var(--sidebar-collapsed);
+            background: var(--sidebar-bg);
+            display: flex; flex-direction: column; flex-shrink: 0;
+            transition: width 0.22s ease;
+            overflow: hidden; z-index: 100;
+        }
+        .bi-sidebar.expanded { width: var(--sidebar-expanded); }
+        .sidebar-logo {
+            display: flex; align-items: center; gap: 10px;
+            padding: 20px 0 16px; justify-content: center;
+            border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0;
+        }
+        .logo-icon {
+            width: 34px; height: 34px; background: var(--sidebar-active);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 900; color: white; flex-shrink: 0; letter-spacing: -0.5px;
+        }
+        .logo-text {
+            font-size: 13px; font-weight: 700; color: white;
+            white-space: nowrap; opacity: 0; transition: opacity 0.15s;
+        }
+        .bi-sidebar.expanded .logo-text { opacity: 1; }
+        .sidebar-nav { list-style: none; padding: 10px 0; margin: 0; flex: 1; }
+        .sidebar-item { position: relative; }
+        .sidebar-link {
+            display: flex; align-items: center; gap: 0;
+            padding: 11px 0; justify-content: center;
+            color: var(--sidebar-text); text-decoration: none;
+            transition: background 0.15s, color 0.15s; white-space: nowrap;
+        }
+        .bi-sidebar.expanded .sidebar-link { gap: 12px; justify-content: flex-start; padding-left: 18px; }
+        .sidebar-link i { font-size: 16px; flex-shrink: 0; width: 20px; text-align: center; }
+        .nav-label { font-size: 13px; font-weight: 600; opacity: 0; width: 0; overflow: hidden; transition: opacity 0.15s; }
+        .bi-sidebar.expanded .nav-label { opacity: 1; width: auto; }
+        .sidebar-link:hover { background: var(--sidebar-hover); color: white; }
+        .sidebar-link.active {
+            background: rgba(99,102,241,0.2); color: white;
+            border-right: 3px solid var(--sidebar-active);
+        }
+        .sidebar-item::after {
+            content: attr(data-tooltip);
+            position: absolute; left: calc(var(--sidebar-collapsed) + 8px);
+            top: 50%; transform: translateY(-50%);
+            background: #334155; color: white; font-size: 12px; font-weight: 600;
+            padding: 5px 10px; border-radius: 6px; white-space: nowrap;
+            opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 999;
+        }
+        .bi-sidebar:not(.expanded) .sidebar-item:hover::after { opacity: 1; }
+        .sidebar-toggle {
+            margin: 12px 8px; background: rgba(255,255,255,0.07);
+            border: none; border-radius: 8px; color: var(--sidebar-text);
+            padding: 8px; cursor: pointer; transition: 0.15s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .sidebar-toggle:hover { background: rgba(255,255,255,0.14); color: white; }
+
+        /* ── 페이지 래퍼 ── */
+        .page-wrapper {
+            flex: 1; display: flex; flex-direction: column;
+            min-width: 0; overflow: hidden;
+        }
+
+        /* ── 상단 헤더 ── */
+        .top-bar {
+            background: #ffffff; border-bottom: 1px solid #e2e8f0;
+            padding: 13px 24px; display: flex;
+            justify-content: space-between; align-items: center;
+            flex-shrink: 0; z-index: 10;
+        }
+        .top-bar h1 {
+            font-size: 19px; font-weight: 700; color: #6366f1;
+            display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px;
+        }
+        .top-bar h1 i { font-size: 18px; }
+        .btn-reset {
+            background: transparent; border: 1.5px solid #e2e8f0;
+            color: #64748b; border-radius: 8px; padding: 5px 14px;
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            font-family: inherit; transition: 0.18s;
+        }
+        .btn-reset:hover { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+
+        /* ── 검색 패널 ── */
+        .query-panel {
+            background: #ffffff; padding: 14px 24px 12px;
+            border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+        }
+        .input-group {
+            border-radius: 10px; overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 0 0 1px #e2e8f0;
+            margin-bottom: 10px;
+        }
+        #question {
+            border: none; border-right: 1px solid #e2e8f0;
+            padding: 11px 16px; font-size: 15px;
+            font-family: inherit; color: #1e293b; background: #ffffff;
+        }
+        #question::placeholder { color: #94a3b8; }
+        #question:focus { box-shadow: none; outline: none; background: #fafbff; }
+        #send-btn {
+            padding: 0 26px; font-weight: 700; font-size: 14px;
+            min-width: 88px; background: #6366f1; border: none; color: white;
+        }
+        #send-btn:hover { background: #4f46e5; }
+        .suggestion-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+        .chip {
+            background: #f8fafc; border: 1.5px solid #e2e8f0;
+            border-radius: 20px; padding: 4px 13px; font-size: 12px;
+            cursor: pointer; color: #64748b; font-weight: 500;
+            font-family: inherit; transition: 0.18s;
+        }
+        .chip:hover { background: #eef2ff; border-color: #6366f1; color: #6366f1; }
+
+        /* ── 위젯 그리드 ── */
+        .widget-area {
+            flex: 1; display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px; padding: 16px; min-height: 0; overflow: hidden;
+        }
+
+        /* ── 위젯 슬롯 ── */
+        .widget-slot {
+            background: #ffffff; border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+            border: 1px solid #e2e8f0; display: flex; flex-direction: column;
+            overflow: hidden; min-height: 0; transition: box-shadow 0.2s, transform 0.2s;
+        }
+        .widget-slot:hover {
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06), 0 8px 24px rgba(99,102,241,0.1);
+            transform: translateY(-1px);
+        }
+        .widget-slot.loading { box-shadow: 0 4px 16px rgba(99,102,241,0.15); }
+        .slot-empty {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            color: #cbd5e1; gap: 10px; font-size: 13px;
+            border: 2px dashed #e2e8f0; border-radius: 12px; margin: 10px;
+        }
+        .slot-empty i { font-size: 32px; }
+        .slot-header {
+            padding: 11px 16px; background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex; align-items: center; gap: 9px; flex-shrink: 0;
+        }
+        .slot-index {
+            width: 20px; height: 20px; border-radius: 6px;
+            background: #6366f1; color: white; font-size: 10px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .slot-title {
+            font-size: 13px; font-weight: 700; color: #1e293b;
+            flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .btn-slot-close {
+            width: 22px; height: 22px; border-radius: 6px;
+            background: transparent; border: none; color: #94a3b8;
+            cursor: pointer; font-size: 12px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; transition: 0.15s; padding: 0;
+        }
+        .btn-slot-close:hover { background: #fee2e2; color: #ef4444; }
+        .slot-body { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+        .chart-container { flex: 1; position: relative; min-height: 0; padding: 12px; }
+        .chart-container canvas { width: 100% !important; height: 100% !important; }
+        .kpi-wrap {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+        .kpi-value { font-size: 52px; font-weight: 700; color: #6366f1; line-height: 1; letter-spacing: -1px; }
+        .kpi-label { font-size: 13px; color: #64748b; margin-top: 10px; font-weight: 500; }
+        .table-wrap { flex: 1; overflow-y: auto; }
+        .table-wrap table { margin: 0; font-size: 12px; }
+        .table-wrap thead { position: sticky; top: 0; background: #f8fafc; z-index: 1; }
+        .table-wrap th { padding: 8px 12px; font-weight: 700; color: #475569; border-top: none; font-size: 12px; }
+        .table-wrap td { padding: 8px 12px; vertical-align: middle; color: #334155; }
+        .slot-footer { flex-shrink: 0; }
+        .footer-actions { display: flex; align-items: center; border-top: 1px solid #f1f5f9; }
+        .sql-toggle {
+            font-size: 11px; color: #94a3b8; cursor: pointer;
+            padding: 5px 14px; display: flex; align-items: center;
+            gap: 4px; user-select: none; transition: 0.15s;
+        }
+        .sql-toggle:hover { color: #6366f1; }
+        .sql-box {
+            display: none; background: #1e1f2e; color: #c7d2fe;
+            padding: 10px 14px; font-family: 'Consolas', monospace;
+            font-size: 11px; line-height: 1.5; white-space: pre-wrap;
+            border-left: 3px solid #6366f1; max-height: 100px; overflow-y: auto;
+        }
+        .btn-insight {
+            background: none; border: none; font-size: 11px; color: #6366f1;
+            cursor: pointer; font-family: inherit; font-weight: 700;
+            padding: 5px 10px; transition: 0.15s;
+            display: flex; align-items: center; gap: 3px; white-space: nowrap;
+        }
+        .btn-insight:hover { background: #eef2ff; border-radius: 4px; }
+        .btn-insight:disabled { color: #94a3b8; cursor: default; background: none; }
+        .footer-divider { width: 1px; height: 16px; background: #e2e8f0; flex-shrink: 0; }
+        .insight-area {
+            display: none; padding: 10px 14px 12px;
+            border-top: 1.5px dashed #c7d2fe; font-size: 12px;
+            line-height: 1.85; color: #334155; flex-shrink: 0;
+        }
+        .insight-header {
+            display: flex; align-items: center; gap: 5px;
+            font-size: 11px; font-weight: 700; color: #818cf8; margin-bottom: 8px;
+        }
+        .insight-header::after { content: ''; flex: 1; height: 1px; background: #e0e7ff; }
+        .insight-line { display: block; padding: 1px 0; }
+        .insight-line:not(:last-child) { margin-bottom: 4px; }
+        .insight-line strong { color: #1e293b; font-weight: 700; }
+        .slot-loading {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 12px; color: #64748b; font-size: 13px;
+        }
+        .text-primary { color: #6366f1 !important; }
+        .spinner-border.text-primary { color: #6366f1 !important; }
+    </style>
+</head>
+<body>
+
+<!-- ══ 사이드바 ══ -->
+<nav class="bi-sidebar" id="bi-sidebar">
+    <div class="sidebar-logo">
+        <span class="logo-icon">BI</span>
+        <span class="logo-text">SSG Point</span>
+    </div>
+    <ul class="sidebar-nav">
+        <li class="sidebar-item" data-tooltip="홈">
+            <a href="/home.html" class="sidebar-link" id="nav-home">
+                <i class="fa-solid fa-house"></i>
+                <span class="nav-label">홈</span>
+            </a>
+        </li>
+        <li class="sidebar-item" data-tooltip="AI 분석">
+            <a href="/analysis.html" class="sidebar-link" id="nav-analysis">
+                <i class="fa-solid fa-magnifying-glass-chart"></i>
+                <span class="nav-label">AI 분석</span>
+            </a>
+        </li>
+        <li class="sidebar-item" data-tooltip="데이터 탐색">
+            <a href="/explore.html" class="sidebar-link" id="nav-explore">
+                <i class="fa-solid fa-table-cells"></i>
+                <span class="nav-label">데이터 탐색</span>
+            </a>
+        </li>
+        <li class="sidebar-item" data-tooltip="관리자">
+            <a href="/admin.html" class="sidebar-link" id="nav-admin">
+                <i class="fa-solid fa-gear"></i>
+                <span class="nav-label">관리자</span>
+            </a>
+        </li>
+    </ul>
+    <button class="sidebar-toggle" onclick="toggleSidebar()">
+        <i class="fa-solid fa-chevron-left" id="toggle-icon"></i>
+    </button>
+</nav>
+
+<!-- ══ 메인 콘텐츠 ══ -->
+<div class="page-wrapper">
+
+    <!-- 상단 헤더 -->
+    <div class="top-bar">
+        <h1><i class="fa-solid fa-magnifying-glass-chart"></i> AI 분석</h1>
+        <button class="btn-reset" onclick="resetDashboard()">
+            <i class="fa-solid fa-rotate-left me-1"></i>초기화
+        </button>
+    </div>
+
+    <!-- 검색 패널 -->
+    <div class="query-panel">
+        <div class="input-group">
+            <input type="text" id="question" class="form-control"
+                   placeholder="데이터 분석 질문을 입력하세요... (후속 질문도 가능합니다)"
+                   onkeypress="if(event.keyCode===13 && !event.shiftKey) { event.preventDefault(); sendMessage(); }">
+            <button class="btn btn-primary" id="send-btn" onclick="sendMessage()">
+                <i class="fa-solid fa-magnifying-glass"></i> 분석
+            </button>
+        </div>
+        <div class="suggestion-chips">
+            <button class="chip" onclick="fillAndSend('2025년 12월 매출 상위 10개 점포는?')">매출 상위 10개 점포</button>
+            <button class="chip" onclick="fillAndSend('2025년 월 별 회원수 변화 추이는?')">회원수 변화 추이</button>
+            <button class="chip" onclick="fillAndSend('2025년 월 별 신규가입자 수 변화 추이는?')">신규가입자 수 변화</button>
+            <button class="chip" onclick="fillAndSend('월별 매출액 추이를 보여줘')">월별 매출 추이</button>
+        </div>
+    </div>
+
+    <!-- 위젯 그리드 (3개 슬롯) -->
+    <div class="widget-area">
+        <div class="widget-slot" id="slot-0">
+            <div class="slot-empty">
+                <i class="fa-regular fa-chart-bar"></i>
+                <span>질문하면 여기에 표시됩니다</span>
+            </div>
+        </div>
+        <div class="widget-slot" id="slot-1">
+            <div class="slot-empty">
+                <i class="fa-regular fa-chart-bar"></i>
+                <span>질문하면 여기에 표시됩니다</span>
+            </div>
+        </div>
+        <div class="widget-slot" id="slot-2">
+            <div class="slot-empty">
+                <i class="fa-regular fa-chart-bar"></i>
+                <span>질문하면 여기에 표시됩니다</span>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /page-wrapper -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ══ 사이드바 공통 ══
+    function toggleSidebar() {
+        const sb = document.getElementById('bi-sidebar');
+        sb.classList.toggle('expanded');
+        document.getElementById('toggle-icon').className =
+            sb.classList.contains('expanded') ? 'fa-solid fa-chevron-left' : 'fa-solid fa-chevron-right';
+        localStorage.setItem('sidebarExpanded', sb.classList.contains('expanded'));
+    }
+    (function initSidebar() {
+        const sb = document.getElementById('bi-sidebar');
+        if (localStorage.getItem('sidebarExpanded') === 'true') sb.classList.add('expanded');
+        const idMap = { 'home.html':'nav-home','analysis.html':'nav-analysis','explore.html':'nav-explore','admin.html':'nav-admin' };
+        const page = location.pathname.split('/').pop() || 'home.html';
+        document.getElementById(idMap[page])?.classList.add('active');
+    })();
+
+    // ══ AI 분석 기능 ══
+    const chartInstances = [null, null, null];
+    const slotData = [null, null, null];
+    let currentSlotIndex = 0;
+    let isLoading = false;
+    const conversationHistory = [];
+    const MAX_HISTORY = 10;
+
+    function getNextSlotIndex() {
+        for (let i = 0; i < 3; i++) { if (slotData[i] === null) return i; }
+        return currentSlotIndex;
+    }
+    function fillAndSend(text) { document.getElementById('question').value = text; sendMessage(); }
+
+    async function sendMessage() {
+        if (isLoading) return;
+        const input = document.getElementById('question');
+        const question = input.value.trim();
+        if (!question) return;
+        input.value = '';
+        setLoading(true);
+        const targetSlot = getNextSlotIndex();
+        showSlotLoading(targetSlot, question);
+        currentSlotIndex = (targetSlot + 1) % 3;
+        try {
+            const response = await fetch('/ai/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+                body: JSON.stringify({ message: question, history: conversationHistory.slice(-MAX_HISTORY) })
+            });
+            const result = await response.json();
+            if (result.error) { showSlotError(targetSlot, result.error); }
+            else { fillSlot(targetSlot, question, result); updateHistory(question, result.sql); }
+        } catch (e) {
+            showSlotError(targetSlot, '서버와 통신하는 중 문제가 발생했습니다.');
+        } finally { setLoading(false); }
+    }
+
+    function showSlotLoading(slotIdx, question) {
+        destroyChart(slotIdx);
+        const slot = document.getElementById(`slot-${slotIdx}`);
+        slot.classList.add('loading');
+        slot.innerHTML = `<div class="slot-header"><div class="slot-index">${slotIdx+1}</div><span class="slot-title">${escapeHtml(question)}</span></div><div class="slot-loading"><div class="spinner-border text-primary" style="width:2rem;height:2rem;border-width:0.2em;"></div><span>분석 중...</span></div>`;
+    }
+
+    function fillSlot(slotIdx, question, result) {
+        destroyChart(slotIdx);
+        const slot = document.getElementById(`slot-${slotIdx}`);
+        slot.classList.remove('loading');
+        const widgetType = result.widgetType || 'chart';
+        let bodyHtml = '';
+        if (widgetType === 'kpi') bodyHtml = `<div class="slot-body">${buildKpiHtml(result.data)}</div>`;
+        else if (widgetType === 'chart') bodyHtml = `<div class="slot-body"><div class="chart-container"><canvas id="canvas-${slotIdx}"></canvas></div></div>`;
+        else bodyHtml = `<div class="slot-body"><div class="table-wrap">${buildTableHtml(result.data)}</div></div>`;
+        slotData[slotIdx] = { question, data: result.data, chartType: result.chartType || 'bar' };
+        const escapedSql = escapeHtml(result.sql || '');
+        slot.innerHTML = `<div class="slot-header"><div class="slot-index">${slotIdx+1}</div><span class="slot-title" title="${escapeHtml(question)}">${escapeHtml(question)}</span><button class="btn-slot-close" onclick="clearSlot(${slotIdx})"><i class="fa-solid fa-xmark"></i></button></div>${bodyHtml}<div class="insight-area" id="insight-${slotIdx}"></div><div class="slot-footer"><div class="footer-actions"><button class="btn-insight" id="btn-insight-${slotIdx}" onclick="loadInsight(${slotIdx})"><i class="fa-solid fa-lightbulb"></i> 인사이트</button><div class="footer-divider"></div><div class="sql-toggle" onclick="toggleSql(${slotIdx})"><i class="fa-solid fa-code"></i> SQL</div></div><div class="sql-box" id="sql-${slotIdx}">${escapedSql}</div></div>`;
+        if (widgetType === 'chart') renderChart(slotIdx, result.data, result.chartType || 'bar');
+    }
+
+    function showSlotError(slotIdx, msg) {
+        const slot = document.getElementById(`slot-${slotIdx}`);
+        slot.classList.remove('loading');
+        slot.innerHTML = `<div class="slot-header"><div class="slot-index" style="background:#e74a3b;">${slotIdx+1}</div><span class="slot-title" style="color:#e74a3b;">오류 발생</span></div><div class="slot-loading" style="color:#e74a3b;"><i class="fa-solid fa-triangle-exclamation" style="font-size:32px;"></i><span style="font-size:12px;text-align:center;padding:0 10px;">${escapeHtml(msg)}</span></div>`;
+    }
+
+    function clearSlot(slotIdx) {
+        destroyChart(slotIdx); slotData[slotIdx] = null;
+        document.getElementById(`slot-${slotIdx}`).innerHTML = `<div class="slot-empty"><i class="fa-regular fa-chart-bar"></i><span>질문하면 여기에 표시됩니다</span></div>`;
+    }
+
+    function renderChart(slotIdx, data, chartType) {
+        const keys = Object.keys(data[0]);
+        const labels = data.map(row => String(row[keys[0]] ?? ''));
+        const values = data.map(row => row[keys[1]]);
+        let bgColor, borderColor, borderWidth;
+        if (chartType === 'pie' || chartType === 'doughnut') {
+            bgColor = ['#818cf8','#60a5fa','#34d399','#fbbf24','#fb923c','#f87171','#c084fc','#38bdf8','#a3e635','#94a3b8'];
+            borderColor = '#fff'; borderWidth = 3;
+        } else if (chartType === 'line') {
+            bgColor = 'rgba(99,102,241,0.1)'; borderColor = 'rgba(99,102,241,1)'; borderWidth = 3;
+        } else {
+            bgColor = 'rgba(99,102,241,0.75)'; borderColor = 'rgba(99,102,241,1)'; borderWidth = 1;
+        }
+        const ctx = document.getElementById(`canvas-${slotIdx}`).getContext('2d');
+        chartInstances[slotIdx] = new Chart(ctx, {
+            type: chartType,
+            data: { labels, datasets: [{ label: keys[1]||'값', data: values, backgroundColor: bgColor, borderColor, borderWidth, fill: chartType==='line', tension: 0.3, pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: '#fff', pointBorderWidth: 2 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, position: 'top', labels: { font: { family: 'Noto Sans KR', weight: '700' }, boxWidth: 12, padding: 10 } }, title: { display: false } }, scales: { x: { display: (chartType!=='pie'&&chartType!=='doughnut'), grid: { display: false }, ticks: { font: { family: 'Noto Sans KR', size: 11 }, maxRotation: 30 } }, y: { display: (chartType!=='pie'&&chartType!=='doughnut'), beginAtZero: true, grid: { color: '#f0f2f5' }, ticks: { font: { family: 'Noto Sans KR', size: 11 } } } } }
+        });
+    }
+
+    function buildKpiHtml(data) {
+        const keys = Object.keys(data[0]);
+        return `<div class="kpi-wrap"><div class="kpi-value">${formatKpiNumber(data[0][keys[0]])}</div><div class="kpi-label">${escapeHtml(keys[0])}</div></div>`;
+    }
+    function formatKpiNumber(value) {
+        const num = parseFloat(String(value).replace(/,/g, ''));
+        if (isNaN(num)) return escapeHtml(String(value));
+        if (Math.abs(num) >= 100_000_000) return (num / 100_000_000).toFixed(1) + '억';
+        if (Math.abs(num) >= 10_000) return Math.round(num / 10_000).toLocaleString('ko-KR') + '만';
+        return num.toLocaleString('ko-KR');
+    }
+    function buildTableHtml(data) {
+        const keys = Object.keys(data[0]);
+        let html = '<table class="table table-hover table-sm"><thead><tr>';
+        keys.forEach(k => { html += `<th>${escapeHtml(k)}</th>`; });
+        html += '</tr></thead><tbody>';
+        data.forEach(row => { html += '<tr>'; keys.forEach(k => { html += `<td>${escapeHtml(String(row[k]??''))}</td>`; }); html += '</tr>'; });
+        html += '</tbody></table>';
+        return html;
+    }
+    function updateHistory(question, sql) {
+        conversationHistory.push({ role: 'user', content: question });
+        conversationHistory.push({ role: 'assistant', content: sql || '' });
+        while (conversationHistory.length > MAX_HISTORY) conversationHistory.splice(0, 2);
+    }
+    async function loadInsight(slotIdx) {
+        const stored = slotData[slotIdx]; if (!stored) return;
+        const btn = document.getElementById(`btn-insight-${slotIdx}`);
+        const area = document.getElementById(`insight-${slotIdx}`);
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:0.7rem;height:0.7rem;border-width:0.15em;"></span>';
+        area.style.display = 'block'; area.textContent = '분석 중...';
+        try {
+            const res = await fetch('/ai/insight', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(stored) });
+            const result = await res.json();
+            const header = '<div class="insight-header"><i class="fa-solid fa-lightbulb"></i> AI 인사이트</div>';
+            area.innerHTML = header + (result.insight ? parseInsight(result.insight) : '<span class="insight-line">인사이트를 생성할 수 없습니다.</span>');
+        } catch (e) { area.textContent = '인사이트 생성 중 오류가 발생했습니다.'; }
+        finally { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-lightbulb"></i> 인사이트'; }
+    }
+    function parseInsight(text) {
+        if (!text) return '';
+        return text.trim().split('\n').filter(l => l.trim()).map(line => {
+            const f = escapeHtml(line).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            return `<span class="insight-line">${f}</span>`;
+        }).join('');
+    }
+    function toggleSql(slotIdx) { const b = document.getElementById(`sql-${slotIdx}`); if (b) b.style.display = b.style.display==='block'?'none':'block'; }
+    function resetDashboard() { [0,1,2].forEach(i => clearSlot(i)); conversationHistory.length = 0; currentSlotIndex = 0; }
+    function destroyChart(slotIdx) { if (chartInstances[slotIdx]) { chartInstances[slotIdx].destroy(); chartInstances[slotIdx] = null; } }
+    function setLoading(loading) {
+        isLoading = loading;
+        const btn = document.getElementById('send-btn'), input = document.getElementById('question');
+        if (loading) { btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; btn.disabled = true; input.disabled = true; }
+        else { btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> 분석'; btn.disabled = false; input.disabled = false; input.focus(); }
+    }
+    function escapeHtml(str) {
+        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+</script>
+</body>
+</html>

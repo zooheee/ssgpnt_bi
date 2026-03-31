@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>홈 - 신세계포인트 BI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: #f7f8fc;
+            display: flex; flex-direction: row;
+            height: 100vh; overflow: hidden; color: #1e293b;
+        }
+
+        /* ══ 공통 사이드바 ══ */
+        :root {
+            --sidebar-collapsed: 60px; --sidebar-expanded: 220px;
+            --sidebar-bg: #1e2030; --sidebar-active: #6366f1;
+            --sidebar-hover: rgba(255,255,255,0.07); --sidebar-text: #94a3b8;
+        }
+        .bi-sidebar { width: var(--sidebar-collapsed); background: var(--sidebar-bg); display: flex; flex-direction: column; flex-shrink: 0; transition: width 0.22s ease; overflow: hidden; z-index: 100; }
+        .bi-sidebar.expanded { width: var(--sidebar-expanded); }
+        .sidebar-logo { display: flex; align-items: center; gap: 10px; padding: 20px 0 16px; justify-content: center; border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+        .logo-icon { width: 34px; height: 34px; background: var(--sidebar-active); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: white; flex-shrink: 0; letter-spacing: -0.5px; }
+        .logo-text { font-size: 13px; font-weight: 700; color: white; white-space: nowrap; opacity: 0; transition: opacity 0.15s; }
+        .bi-sidebar.expanded .logo-text { opacity: 1; }
+        .sidebar-nav { list-style: none; padding: 10px 0; margin: 0; flex: 1; }
+        .sidebar-item { position: relative; }
+        .sidebar-link { display: flex; align-items: center; gap: 0; padding: 11px 0; justify-content: center; color: var(--sidebar-text); text-decoration: none; transition: background 0.15s, color 0.15s; white-space: nowrap; }
+        .bi-sidebar.expanded .sidebar-link { gap: 12px; justify-content: flex-start; padding-left: 18px; }
+        .sidebar-link i { font-size: 16px; flex-shrink: 0; width: 20px; text-align: center; }
+        .nav-label { font-size: 13px; font-weight: 600; opacity: 0; width: 0; overflow: hidden; transition: opacity 0.15s; }
+        .bi-sidebar.expanded .nav-label { opacity: 1; width: auto; }
+        .sidebar-link:hover { background: var(--sidebar-hover); color: white; }
+        .sidebar-link.active { background: rgba(99,102,241,0.2); color: white; border-right: 3px solid var(--sidebar-active); }
+        .sidebar-item::after { content: attr(data-tooltip); position: absolute; left: calc(var(--sidebar-collapsed) + 8px); top: 50%; transform: translateY(-50%); background: #334155; color: white; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 999; }
+        .bi-sidebar:not(.expanded) .sidebar-item:hover::after { opacity: 1; }
+        .sidebar-toggle { margin: 12px 8px; background: rgba(255,255,255,0.07); border: none; border-radius: 8px; color: var(--sidebar-text); padding: 8px; cursor: pointer; transition: 0.15s; display: flex; align-items: center; justify-content: center; }
+        .sidebar-toggle:hover { background: rgba(255,255,255,0.14); color: white; }
+
+        /* ── 페이지 래퍼 ── */
+        .page-wrapper { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+        .top-bar {
+            background: #ffffff; border-bottom: 1px solid #e2e8f0;
+            padding: 13px 24px; display: flex;
+            justify-content: space-between; align-items: center; flex-shrink: 0;
+        }
+        .top-bar h1 { font-size: 19px; font-weight: 700; color: #6366f1; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; }
+        .top-bar-sub { font-size: 13px; color: #94a3b8; }
+
+        /* ── 홈 콘텐츠 ── */
+        .home-content { flex: 1; overflow-y: auto; padding: 20px 24px; }
+
+        /* KPI 카드 */
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+        .kpi-card {
+            background: #fff; border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.05);
+            padding: 20px; display: flex; align-items: center; gap: 16px;
+            transition: box-shadow 0.2s, transform 0.2s;
+        }
+        .kpi-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08), 0 8px 24px rgba(99,102,241,0.08); transform: translateY(-1px); }
+        .kpi-card-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+        }
+        .kpi-card-body { min-width: 0; }
+        .kpi-card-label { font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 4px; }
+        .kpi-card-value {
+            font-size: 26px; font-weight: 700; color: #1e293b;
+            letter-spacing: -0.5px; line-height: 1;
+        }
+        .kpi-card-value.loading-val { font-size: 14px; color: #94a3b8; }
+
+        /* 차트 카드 */
+        .chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+        .chart-card {
+            background: #fff; border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            padding: 16px 20px; display: flex; flex-direction: column;
+        }
+        .chart-card-title {
+            font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 14px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .chart-card-title i { color: #6366f1; font-size: 12px; }
+        .chart-box { flex: 1; position: relative; min-height: 220px; }
+
+        .section-label {
+            font-size: 11px; font-weight: 700; color: #94a3b8;
+            text-transform: uppercase; letter-spacing: 0.6px;
+            margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+        }
+        .section-label::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+
+        .text-primary { color: #6366f1 !important; }
+        .spinner-border.text-primary { color: #6366f1 !important; }
+    </style>
+</head>
+<body>
+
+<!-- ══ 사이드바 ══ -->
+<nav class="bi-sidebar" id="bi-sidebar">
+    <div class="sidebar-logo">
+        <span class="logo-icon">BI</span>
+        <span class="logo-text">SSG Point</span>
+    </div>
+    <ul class="sidebar-nav">
+        <li class="sidebar-item" data-tooltip="홈">
+            <a href="/home.html" class="sidebar-link" id="nav-home">
+                <i class="fa-solid fa-house"></i><span class="nav-label">홈</span>
+            </a>
+        </li>
+        <li class="sidebar-item" data-tooltip="AI 분석">
+            <a href="/analysis.html" class="sidebar-link" id="nav-analysis">
+                <i class="fa-solid fa-magnifying-glass-chart"></i><span class="nav-label">AI 분석</span>
+            </a>
+        </li>
+        <li class="sidebar-item" data-tooltip="데이터 탐색">
+            <a href="/explore.html" class="sidebar-link" id="nav-explore">
+                <i class="fa-solid fa-table-cells"></i><span class="nav-label">데이터 탐색</span>
+            </a>
+        </li>
+        <li class="sidebar-item" data-tooltip="관리자">
+            <a href="/admin.html" class="sidebar-link" id="nav-admin">
+                <i class="fa-solid fa-gear"></i><span class="nav-label">관리자</span>
+            </a>
+        </li>
+    </ul>
+    <button class="sidebar-toggle" onclick="toggleSidebar()">
+        <i class="fa-solid fa-chevron-left" id="toggle-icon"></i>
+    </button>
+</nav>
+
+<!-- ══ 메인 ══ -->
+<div class="page-wrapper">
+    <div class="top-bar">
+        <div>
+            <h1><i class="fa-solid fa-house"></i> 홈</h1>
+        </div>
+        <span class="top-bar-sub" id="today-label"></span>
+    </div>
+
+    <div class="home-content">
+        <!-- KPI 섹션 -->
+        <div class="section-label"><i class="fa-solid fa-chart-simple"></i> 이번달 주요 지표</div>
+        <div class="kpi-grid">
+            <div class="kpi-card" id="kpi-sales">
+                <div class="kpi-card-icon" style="background:rgba(99,102,241,0.1);color:#6366f1;">
+                    <i class="fa-solid fa-won-sign"></i>
+                </div>
+                <div class="kpi-card-body">
+                    <div class="kpi-card-label">이번달 매출</div>
+                    <div class="kpi-card-value loading-val" id="kpi-sales-val">
+                        <span class="spinner-border spinner-border-sm text-primary"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-member">
+                <div class="kpi-card-icon" style="background:rgba(16,185,129,0.1);color:#10b981;">
+                    <i class="fa-solid fa-user-plus"></i>
+                </div>
+                <div class="kpi-card-body">
+                    <div class="kpi-card-label">신규 가입자</div>
+                    <div class="kpi-card-value loading-val" id="kpi-member-val">
+                        <span class="spinner-border spinner-border-sm text-primary"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-active">
+                <div class="kpi-card-icon" style="background:rgba(245,158,11,0.1);color:#f59e0b;">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div class="kpi-card-body">
+                    <div class="kpi-card-label">활동 회원</div>
+                    <div class="kpi-card-value loading-val" id="kpi-active-val">
+                        <span class="spinner-border spinner-border-sm text-primary"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-point">
+                <div class="kpi-card-icon" style="background:rgba(236,72,153,0.1);color:#ec4899;">
+                    <i class="fa-solid fa-star"></i>
+                </div>
+                <div class="kpi-card-body">
+                    <div class="kpi-card-label">적립 포인트</div>
+                    <div class="kpi-card-value loading-val" id="kpi-point-val">
+                        <span class="spinner-border spinner-border-sm text-primary"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 트렌드 차트 섹션 -->
+        <div class="section-label"><i class="fa-solid fa-chart-line"></i> 트렌드 분석</div>
+        <div class="chart-grid">
+            <div class="chart-card">
+                <div class="chart-card-title">
+                    <i class="fa-solid fa-chart-line"></i> 월별 매출 추이
+                    <span id="trend-loading" style="margin-left:auto;font-size:12px;color:#94a3b8;">
+                        <span class="spinner-border spinner-border-sm text-primary"></span> 로딩 중...
+                    </span>
+                </div>
+                <div class="chart-box"><canvas id="trend-chart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-card-title">
+                    <i class="fa-solid fa-chart-pie"></i> 점포 유형별 비중
+                    <span id="type-loading" style="margin-left:auto;font-size:12px;color:#94a3b8;">
+                        <span class="spinner-border spinner-border-sm text-primary"></span> 로딩 중...
+                    </span>
+                </div>
+                <div class="chart-box"><canvas id="type-chart"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ══ 사이드바 ══
+    function toggleSidebar() {
+        const sb = document.getElementById('bi-sidebar');
+        sb.classList.toggle('expanded');
+        document.getElementById('toggle-icon').className =
+            sb.classList.contains('expanded') ? 'fa-solid fa-chevron-left' : 'fa-solid fa-chevron-right';
+        localStorage.setItem('sidebarExpanded', sb.classList.contains('expanded'));
+    }
+    (function initSidebar() {
+        const sb = document.getElementById('bi-sidebar');
+        if (localStorage.getItem('sidebarExpanded') === 'true') sb.classList.add('expanded');
+        const idMap = { 'home.html':'nav-home','analysis.html':'nav-analysis','explore.html':'nav-explore','admin.html':'nav-admin' };
+        const page = location.pathname.split('/').pop() || 'home.html';
+        document.getElementById(idMap[page])?.classList.add('active');
+    })();
+
+    // ══ 날짜 표시 ══
+    document.getElementById('today-label').textContent =
+        new Date().toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric', weekday:'short' });
+
+    // ══ KPI 고정 SQL ══
+    const KPI_LIST = [
+        {
+            valId: 'kpi-sales-val',
+            sql: `SELECT SUM(RECPT_AMT_TOTAL_AMT) AS "이번달매출" FROM BI_META_DASHBOARD_BRCH WHERE BIZ_YYMM = '202512'`
+        },
+        {
+            valId: 'kpi-member-val',
+            sql: `SELECT SUM(ISSUE_MEMBER_CNT) AS "신규가입자" FROM BI_META_DASHBOARD_EMART WHERE BIZ_YYMM = '202512'`
+        },
+        {
+            valId: 'kpi-active-val',
+            sql: `SELECT SUM(ACTION_MEMBER_CNT) AS "활동회원" FROM BI_META_DASHBOARD_EMART WHERE BIZ_YYMM = '202512'`
+        },
+        {
+            valId: 'kpi-point-val',
+            sql: `SELECT SUM(PADD_AMT) AS "적립포인트" FROM BI_META_DASHBOARD_BRCH WHERE BIZ_YYMM = '202512'`
+        }
+    ];
+
+    // 트렌드/비중 차트 고정 SQL
+    const TREND_SQL = `SELECT BIZ_YYMM AS "기준년월", SUM(RECPT_AMT_TOTAL_AMT) AS "매출합계" FROM BI_META_DASHBOARD_BRCH WHERE BIZ_YYMM >= TO_CHAR(ADD_MONTHS(SYSDATE, -6), 'YYYYMM') GROUP BY BIZ_YYMM ORDER BY BIZ_YYMM`;
+    const TYPE_SQL  = `SELECT DECODE(B.BRCH_TYPE,'37001','가맹점','37002','소속점',B.BRCH_TYPE) AS "점포유형", SUM(D.RECPT_AMT_TOTAL_AMT) AS "매출합계" FROM BI_META_DASHBOARD_BRCH D JOIN S_BRANCH B ON D.BRCH_ID = B.BRCH_ID WHERE D.BIZ_YYMM = TO_CHAR(SYSDATE, 'YYYYMM') GROUP BY B.BRCH_TYPE ORDER BY B.BRCH_TYPE`;
+
+    function formatKpiNumber(value) {
+        const num = parseFloat(String(value).replace(/,/g, ''));
+        if (isNaN(num)) return String(value);
+        if (Math.abs(num) >= 100_000_000) return (num / 100_000_000).toFixed(1) + '억';
+        if (Math.abs(num) >= 10_000) return Math.round(num / 10_000).toLocaleString('ko-KR') + '만';
+        return num.toLocaleString('ko-KR');
+    }
+
+    async function runQuery(sql) {
+        const res = await fetch('/explore/query', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+            body: JSON.stringify({ sql })
+        });
+        return res.json();
+    }
+
+    async function loadKpi(kpi) {
+        const el = document.getElementById(kpi.valId);
+        try {
+            const data = await runQuery(kpi.sql);
+            if (!data.success || !data.data?.length) { el.textContent = '-'; el.className = 'kpi-card-value'; return; }
+            const keys = Object.keys(data.data[0]);
+            el.className = 'kpi-card-value';
+            el.textContent = formatKpiNumber(data.data[0][keys[0]]);
+        } catch (e) {
+            el.textContent = '-'; el.className = 'kpi-card-value';
+        }
+    }
+
+    // ══ 트렌드 차트 ══
+    async function loadTrendChart() {
+        try {
+            const data = await runQuery(TREND_SQL);
+            document.getElementById('trend-loading').style.display = 'none';
+            if (!data.success || !data.data?.length) return;
+            const keys = Object.keys(data.data[0]);
+            const labels = data.data.map(r => String(r[keys[0]] ?? ''));
+            const values = data.data.map(r => r[keys[1]]);
+            new Chart(document.getElementById('trend-chart').getContext('2d'), {
+                type: 'line',
+                data: { labels, datasets: [{ label: keys[1]||'매출', data: values, borderColor: 'rgba(99,102,241,1)', backgroundColor: 'rgba(99,102,241,0.08)', borderWidth: 3, fill: true, tension: 0.35, pointRadius: 5, pointBackgroundColor: '#fff', pointBorderWidth: 2 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { family: 'Noto Sans KR', size: 11 } } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Noto Sans KR', size: 11 } } } } }
+            });
+        } catch (e) {
+            document.getElementById('trend-loading').style.display = 'none';
+        }
+    }
+
+    async function loadTypeChart() {
+        try {
+            const data = await runQuery(TYPE_SQL);
+            document.getElementById('type-loading').style.display = 'none';
+            if (!data.success || !data.data?.length) return;
+            const keys = Object.keys(data.data[0]);
+            const labels = data.data.map(r => String(r[keys[0]] ?? ''));
+            const values = data.data.map(r => r[keys[1]]);
+            new Chart(document.getElementById('type-chart').getContext('2d'), {
+                type: 'pie',
+                data: { labels, datasets: [{ data: values, backgroundColor: ['#818cf8','#60a5fa','#34d399','#fbbf24'], borderColor: '#fff', borderWidth: 3 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, position: 'bottom', labels: { font: { family: 'Noto Sans KR' }, boxWidth: 12, padding: 10 } } } }
+            });
+        } catch (e) {
+            document.getElementById('type-loading').style.display = 'none';
+        }
+    }
+
+    // ══ 병렬 로드 ══
+    window.addEventListener('DOMContentLoaded', () => {
+        Promise.allSettled(KPI_LIST.map(k => loadKpi(k)));
+        loadTrendChart();
+        loadTypeChart();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>데이터 탐색 - 신세계포인트 BI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Noto Sans KR', sans-serif; background: #f7f8fc; display: flex; flex-direction: row; height: 100vh; overflow: hidden; color: #1e293b; }
+
+        /* ══ 공통 사이드바 ══ */
+        :root { --sidebar-collapsed:60px; --sidebar-expanded:220px; --sidebar-bg:#1e2030; --sidebar-active:#6366f1; --sidebar-hover:rgba(255,255,255,0.07); --sidebar-text:#94a3b8; }
+        .bi-sidebar { width:var(--sidebar-collapsed); background:var(--sidebar-bg); display:flex; flex-direction:column; flex-shrink:0; transition:width 0.22s ease; overflow:hidden; z-index:100; }
+        .bi-sidebar.expanded { width:var(--sidebar-expanded); }
+        .sidebar-logo { display:flex; align-items:center; gap:10px; padding:20px 0 16px; justify-content:center; border-bottom:1px solid rgba(255,255,255,0.08); flex-shrink:0; }
+        .logo-icon { width:34px; height:34px; background:var(--sidebar-active); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:white; flex-shrink:0; letter-spacing:-0.5px; }
+        .logo-text { font-size:13px; font-weight:700; color:white; white-space:nowrap; opacity:0; transition:opacity 0.15s; }
+        .bi-sidebar.expanded .logo-text { opacity:1; }
+        .sidebar-nav { list-style:none; padding:10px 0; margin:0; flex:1; }
+        .sidebar-item { position:relative; }
+        .sidebar-link { display:flex; align-items:center; gap:0; padding:11px 0; justify-content:center; color:var(--sidebar-text); text-decoration:none; transition:background 0.15s,color 0.15s; white-space:nowrap; }
+        .bi-sidebar.expanded .sidebar-link { gap:12px; justify-content:flex-start; padding-left:18px; }
+        .sidebar-link i { font-size:16px; flex-shrink:0; width:20px; text-align:center; }
+        .nav-label { font-size:13px; font-weight:600; opacity:0; width:0; overflow:hidden; transition:opacity 0.15s; }
+        .bi-sidebar.expanded .nav-label { opacity:1; width:auto; }
+        .sidebar-link:hover { background:var(--sidebar-hover); color:white; }
+        .sidebar-link.active { background:rgba(99,102,241,0.2); color:white; border-right:3px solid var(--sidebar-active); }
+        .sidebar-item::after { content:attr(data-tooltip); position:absolute; left:calc(var(--sidebar-collapsed) + 8px); top:50%; transform:translateY(-50%); background:#334155; color:white; font-size:12px; font-weight:600; padding:5px 10px; border-radius:6px; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity 0.15s; z-index:999; }
+        .bi-sidebar:not(.expanded) .sidebar-item:hover::after { opacity:1; }
+        .sidebar-toggle { margin:12px 8px; background:rgba(255,255,255,0.07); border:none; border-radius:8px; color:var(--sidebar-text); padding:8px; cursor:pointer; transition:0.15s; display:flex; align-items:center; justify-content:center; }
+        .sidebar-toggle:hover { background:rgba(255,255,255,0.14); color:white; }
+
+        /* ── 페이지 래퍼 ── */
+        .page-wrapper { flex:1; display:flex; flex-direction:column; min-width:0; overflow:hidden; }
+        .top-bar { background:#ffffff; border-bottom:1px solid #e2e8f0; padding:13px 24px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+        .top-bar h1 { font-size:19px; font-weight:700; color:#6366f1; display:flex; align-items:center; gap:10px; letter-spacing:-0.3px; }
+
+        /* ── 탐색 레이아웃 ── */
+        .explore-layout { flex:1; display:flex; min-height:0; overflow:hidden; }
+
+        /* 좌측 테이블 목록 */
+        .explore-sidebar {
+            width: 240px; flex-shrink:0;
+            background:#fff; border-right:1px solid #e2e8f0;
+            display:flex; flex-direction:column; overflow:hidden;
+        }
+        .explore-sidebar-header {
+            padding:14px 16px 10px;
+            border-bottom:1px solid #f1f5f9; flex-shrink:0;
+        }
+        .explore-sidebar-title {
+            font-size:11px; font-weight:700; color:#94a3b8;
+            text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;
+        }
+        .table-search {
+            width:100%; border:1.5px solid #e2e8f0; border-radius:8px;
+            padding:7px 10px; font-size:12px; font-family:inherit;
+            outline:none; transition:0.15s;
+        }
+        .table-search:focus { border-color:#6366f1; }
+        .table-list { flex:1; overflow-y:auto; padding:8px; }
+        .table-item {
+            padding:10px 12px; border-radius:8px; cursor:pointer;
+            border:1px solid transparent; transition:0.15s; margin-bottom:3px;
+        }
+        .table-item:hover { background:#f8fafc; border-color:#e2e8f0; }
+        .table-item.active { background:#eef2ff; border-color:#6366f1; }
+        .table-item-name { font-size:12px; font-family:'Consolas',monospace; font-weight:700; color:#334155; }
+        .table-item.active .table-item-name { color:#6366f1; }
+        .table-item-desc { font-size:11px; color:#94a3b8; margin-top:2px; font-family:'Noto Sans KR',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+        /* 우측 메인 */
+        .explore-main { flex:1; overflow-y:auto; padding:20px 24px; background:#f7f8fc; }
+        .explore-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#cbd5e1; gap:12px; }
+        .explore-empty i { font-size:48px; }
+        .explore-empty p { font-size:14px; }
+
+        /* 패널 */
+        .panel-header { margin-bottom:16px; }
+        .panel-badge { display:inline-block; background:#eef2ff; color:#6366f1; font-size:10px; font-weight:700; padding:2px 8px; border-radius:4px; font-family:'Consolas',monospace; margin-bottom:6px; }
+        .panel-title { font-size:18px; font-weight:700; color:#1e293b; letter-spacing:-0.3px; margin-bottom:4px; }
+        .panel-desc { font-size:13px; color:#64748b; }
+        .panel-stat { font-size:12px; color:#94a3b8; margin-top:4px; }
+
+        /* 탭 */
+        .explore-tabs { display:flex; gap:4px; border-bottom:2px solid #e2e8f0; margin-bottom:16px; }
+        .etab { background:none; border:none; padding:9px 18px; font-size:13px; font-weight:600; color:#64748b; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px; font-family:inherit; transition:0.15s; }
+        .etab:hover { color:#6366f1; }
+        .etab.active { color:#6366f1; border-bottom-color:#6366f1; }
+        .tab-content { display:none; }
+        .tab-content.active { display:block; }
+
+        /* 테이블 스타일 */
+        .data-table-wrap { border-radius:10px; border:1px solid #e2e8f0; overflow:auto; background:#fff; }
+        .data-table { margin:0; font-size:12px; width:100%; min-width:max-content; }
+        .data-table thead { position:sticky; top:0; background:#f8fafc; z-index:1; }
+        .data-table th { padding:9px 14px; font-weight:700; color:#475569; border-top:none; white-space:nowrap; font-size:12px; }
+        .data-table td { padding:9px 14px; vertical-align:middle; color:#334155; white-space:nowrap; }
+        .data-table tbody tr:hover { background:#f8fafc; }
+
+        /* 컬럼 정보 */
+        .col-badge { display:inline-block; background:#f1f5f9; color:#475569; font-size:10px; font-family:'Consolas',monospace; padding:1px 6px; border-radius:4px; }
+        .synonyms-list { display:flex; flex-wrap:wrap; gap:4px; margin-top:2px; }
+        .syn-tag { background:#eef2ff; color:#6366f1; font-size:10px; padding:1px 6px; border-radius:4px; }
+
+        .text-primary { color:#6366f1 !important; }
+        .spinner-border.text-primary { color:#6366f1 !important; }
+    </style>
+</head>
+<body>
+
+<!-- ══ 사이드바 ══ -->
+<nav class="bi-sidebar" id="bi-sidebar">
+    <div class="sidebar-logo">
+        <span class="logo-icon">BI</span>
+        <span class="logo-text">SSG Point</span>
+    </div>
+    <ul class="sidebar-nav">
+        <li class="sidebar-item" data-tooltip="홈"><a href="/home.html" class="sidebar-link" id="nav-home"><i class="fa-solid fa-house"></i><span class="nav-label">홈</span></a></li>
+        <li class="sidebar-item" data-tooltip="AI 분석"><a href="/analysis.html" class="sidebar-link" id="nav-analysis"><i class="fa-solid fa-magnifying-glass-chart"></i><span class="nav-label">AI 분석</span></a></li>
+        <li class="sidebar-item" data-tooltip="데이터 탐색"><a href="/explore.html" class="sidebar-link" id="nav-explore"><i class="fa-solid fa-table-cells"></i><span class="nav-label">데이터 탐색</span></a></li>
+        <li class="sidebar-item" data-tooltip="관리자"><a href="/admin.html" class="sidebar-link" id="nav-admin"><i class="fa-solid fa-gear"></i><span class="nav-label">관리자</span></a></li>
+    </ul>
+    <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-chevron-left" id="toggle-icon"></i></button>
+</nav>
+
+<div class="page-wrapper">
+    <div class="top-bar">
+        <h1><i class="fa-solid fa-table-cells"></i> 데이터 탐색</h1>
+    </div>
+
+    <div class="explore-layout">
+        <!-- 좌측: 테이블 목록 -->
+        <div class="explore-sidebar">
+            <div class="explore-sidebar-header">
+                <div class="explore-sidebar-title">등록된 테이블</div>
+                <input type="text" class="table-search" placeholder="테이블 검색..." id="table-search" oninput="filterTables()">
+            </div>
+            <div class="table-list" id="table-list">
+                <div style="text-align:center;padding:20px;color:#94a3b8;font-size:13px;">
+                    <span class="spinner-border spinner-border-sm text-primary"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 우측: 상세 패널 -->
+        <div class="explore-main" id="explore-main">
+            <div class="explore-empty">
+                <i class="fa-solid fa-table-cells"></i>
+                <p>왼쪽에서 테이블을 선택하세요</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ══ 사이드바 ══
+    function toggleSidebar() {
+        const sb = document.getElementById('bi-sidebar');
+        sb.classList.toggle('expanded');
+        document.getElementById('toggle-icon').className =
+            sb.classList.contains('expanded') ? 'fa-solid fa-chevron-left' : 'fa-solid fa-chevron-right';
+        localStorage.setItem('sidebarExpanded', sb.classList.contains('expanded'));
+    }
+    (function initSidebar() {
+        const sb = document.getElementById('bi-sidebar');
+        if (localStorage.getItem('sidebarExpanded') === 'true') sb.classList.add('expanded');
+        const idMap = { 'home.html':'nav-home','analysis.html':'nav-analysis','explore.html':'nav-explore','admin.html':'nav-admin' };
+        const page = location.pathname.split('/').pop() || 'home.html';
+        document.getElementById(idMap[page])?.classList.add('active');
+    })();
+
+    // ══ 상태 ══
+    let allTables = [];
+    let currentTable = null;
+    let currentColData = null;
+    let currentPreviewData = null;
+
+    // ══ 테이블 목록 로드 ══
+    async function loadTables() {
+        try {
+            const res = await fetch('/admin/api/tables/registered');
+            const data = await res.json();
+            allTables = data.tables || [];
+            renderTableList(allTables);
+        } catch (e) {
+            document.getElementById('table-list').innerHTML =
+                '<div style="padding:12px;color:#ef4444;font-size:12px;">테이블 목록 로드 실패</div>';
+        }
+    }
+
+    function renderTableList(tables) {
+        const container = document.getElementById('table-list');
+        if (!tables.length) {
+            container.innerHTML = '<div style="padding:12px;color:#94a3b8;font-size:12px;">등록된 테이블이 없습니다.</div>';
+            return;
+        }
+        container.innerHTML = tables.map(t => `
+            <div class="table-item" id="ti-${t.tableName}" onclick="selectTable('${t.tableName}')">
+                <div class="table-item-name">${escapeHtml(t.tableName)}</div>
+                ${t.description ? `<div class="table-item-desc">${escapeHtml(t.description)}</div>` : ''}
+            </div>
+        `).join('');
+    }
+
+    function filterTables() {
+        const kw = document.getElementById('table-search').value.toUpperCase();
+        const filtered = allTables.filter(t => t.tableName.includes(kw) || (t.description||'').includes(kw));
+        renderTableList(filtered);
+        if (currentTable) document.getElementById('ti-' + currentTable)?.classList.add('active');
+    }
+
+    // ══ 테이블 선택 ══
+    async function selectTable(tableName) {
+        document.querySelectorAll('.table-item').forEach(el => el.classList.remove('active'));
+        document.getElementById('ti-' + tableName)?.classList.add('active');
+        currentTable = tableName;
+
+        const main = document.getElementById('explore-main');
+        main.innerHTML = '<div class="explore-empty"><span class="spinner-border text-primary" style="width:2rem;height:2rem;"></span></div>';
+
+        try {
+            const [colRes, previewRes] = await Promise.all([
+                fetch(`/admin/api/tables/${tableName}/columns`),
+                fetch(`/explore/${tableName}/preview?limit=20`)
+            ]);
+            // HTTP 500 등 오류 응답도 JSON으로 파싱 (Spring 기본 오류 JSON 포함)
+            currentColData = await colRes.json().catch(() => ({ success: false, message: 'HTTP ' + colRes.status }));
+            currentPreviewData = await previewRes.json().catch(() => ({ success: false, message: 'HTTP ' + previewRes.status }));
+
+            // Spring Boot 기본 오류 응답 처리 (success 키 없음)
+            if (currentColData && !('success' in currentColData)) {
+                currentColData = { success: false, message: currentColData.error || ('HTTP ' + colRes.status) };
+            }
+            if (currentPreviewData && !('success' in currentPreviewData)) {
+                currentPreviewData = { success: false, message: currentPreviewData.error || ('HTTP ' + previewRes.status) };
+            }
+
+            renderPanel(tableName);
+        } catch (e) {
+            main.innerHTML = `<div class="explore-empty" style="color:#ef4444;"><i class="fa-solid fa-triangle-exclamation" style="font-size:36px;"></i><p>데이터 로드 중 오류: ${escapeHtml(e.message)}</p></div>`;
+        }
+    }
+
+    function renderPanel(tableName) {
+        const main = document.getElementById('explore-main');
+        const colData = currentColData;
+        const previewData = currentPreviewData;
+        const tableInfo = allTables.find(t => t.tableName === tableName) || {};
+        const rowCount = previewData?.rowCount ?? '-';
+
+        main.innerHTML = `
+            <div class="panel-header">
+                <div class="panel-badge">TABLE</div>
+                <div class="panel-title">${escapeHtml(tableName)}</div>
+                ${tableInfo.description ? `<div class="panel-desc">${escapeHtml(tableInfo.description)}</div>` : ''}
+                <div class="panel-stat">컬럼 ${(colData?.columns||[]).length}개 · 미리보기 ${rowCount}행</div>
+            </div>
+            <div class="explore-tabs">
+                <button class="etab active" id="tab-btn-col" onclick="showTab('col')">
+                    <i class="fa-solid fa-list me-1"></i>컬럼 정보
+                </button>
+                <button class="etab" id="tab-btn-preview" onclick="showTab('preview')">
+                    <i class="fa-solid fa-table me-1"></i>데이터 미리보기 (상위 20행)
+                </button>
+            </div>
+            <div class="tab-content active" id="tab-col">${buildColTable(colData)}</div>
+            <div class="tab-content" id="tab-preview">${buildPreviewTable(previewData)}</div>
+        `;
+    }
+
+    function showTab(tab) {
+        document.querySelectorAll('.etab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.getElementById('tab-btn-' + tab).classList.add('active');
+        document.getElementById('tab-' + tab).classList.add('active');
+    }
+
+    function buildColTable(colData) {
+        if (!colData?.success || !colData.columns?.length) {
+            const msg = colData?.message ? `<div style="font-size:11px;color:#94a3b8;margin-top:6px;font-family:Consolas,monospace;">${escapeHtml(colData.message)}</div>` : '';
+            return `<div style="color:#ef4444;font-size:13px;padding:20px;">컬럼 정보를 가져올 수 없습니다.${msg}</div>`;
+        }
+        let html = '<div class="data-table-wrap"><table class="data-table table table-hover"><thead><tr><th>컬럼명</th><th>타입</th><th>Nullable</th><th>DB 코멘트</th><th>설명</th><th>동의어</th><th>샘플</th></tr></thead><tbody>';
+        colData.columns.forEach(col => {
+            const syns = (col.synonyms || []).map(s => `<span class="syn-tag">${escapeHtml(s)}</span>`).join('');
+            html += `<tr>
+                <td><span class="col-badge">${escapeHtml(col.COLUMN_NAME||col.column_name||'')}</span></td>
+                <td style="color:#64748b;font-size:11px;">${escapeHtml(col.DATA_TYPE||col.data_type||'')}</td>
+                <td style="text-align:center;">${(col.NULLABLE||col.nullable)==='Y'?'<i class="fa-solid fa-check" style="color:#10b981;font-size:11px;"></i>':'<i class="fa-solid fa-xmark" style="color:#94a3b8;font-size:11px;"></i>'}</td>
+                <td style="color:#64748b;font-size:11px;">${escapeHtml(col.COLUMN_COMMENT||col.column_comment||'')}</td>
+                <td style="font-size:11px;">${escapeHtml(col.yamlDescription||'')}</td>
+                <td>${syns || '<span style="color:#cbd5e1;font-size:11px;">-</span>'}</td>
+                <td style="font-size:11px;color:#6366f1;font-family:Consolas,monospace;">${escapeHtml(col.sample||'')}</td>
+            </tr>`;
+        });
+        html += '</tbody></table></div>';
+        return html;
+    }
+
+    function buildPreviewTable(previewData) {
+        if (!previewData?.success) return `<div style="color:#ef4444;font-size:13px;padding:20px;">미리보기 로드 실패: ${escapeHtml(previewData?.message||'')}</div>`;
+        if (!previewData.rows?.length) return '<div style="color:#94a3b8;font-size:13px;padding:20px;">데이터가 없습니다.</div>';
+        const cols = previewData.columns;
+        let html = `<div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">${previewData.rowCount}행 표시 중</div><div class="data-table-wrap" style="max-height:calc(100vh - 320px);"><table class="data-table table table-hover"><thead><tr>`;
+        cols.forEach(c => { html += `<th>${escapeHtml(c)}</th>`; });
+        html += '</tr></thead><tbody>';
+        previewData.rows.forEach(row => {
+            html += '<tr>';
+            cols.forEach(c => { html += `<td>${escapeHtml(String(row[c]??''))}</td>`; });
+            html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        return html;
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', loadTables);
+</script>
+</body>
+</html>
